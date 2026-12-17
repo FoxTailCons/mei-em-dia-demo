@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 64" role="img" aria-label="Fox Tail Consultoria">
+  <defs>
+    <linearGradient id="fox" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f59e0b"/>
+      <stop offset="0.55" stop-color="#ea580c"/>
+      <stop offset="1" stop-color="#b91c1c"/>
+    </linearGradient>
+    <radialGradient id="globe" cx="0.38" cy="0.32" r="0.85">
+      <stop offset="0" stop-color="#38bdf8"/>
+      <stop offset="0.55" stop-color="#0369a1"/>
+      <stop offset="1" stop-color="#0c2d4d"/>
+    </radialGradient>
+  </defs>
+  <circle cx="32" cy="32" r="17" fill="url(#globe)"/>
+  <path d="M15 32h34M32 15c6 6 6 28 0 34M32 15c-6 6-6 28 0 34" fill="none" stroke="#7dd3fc" stroke-width="1.6" opacity="0.8"/>
+  <path d="M52 8c-4 10-13 13-21 12 7 3 9 8 8 14-1 9-9 15-19 16 12 7 27 3 34-8 5-8 4-19-2-26 3 0 6-1 8-3-4 0-7-2-8-5z" fill="url(#fox)"/>
+  <path d="M8 44c6 10 18 15 30 12C26 58 14 54 8 44z" fill="url(#fox)"/>
+  <text x="68" y="30" font-family="Arial, Helvetica, sans-serif" font-size="19" font-weight="800" letter-spacing="1" fill="#0f172a">FOX TAIL</text>
+  <text x="69" y="47" font-family="Arial, Helvetica, sans-serif" font-size="10.5" font-weight="600" letter-spacing="3.2" fill="#0f766e">CONSULTORIA</text>
+</svg>
