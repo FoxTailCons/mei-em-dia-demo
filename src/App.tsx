@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import {
   CEILING_2027_CENTS,
@@ -14,6 +14,7 @@ import {
   summarizeMonth,
 } from './domain'
 import type { ClientKind, DemoState, Invoice, PaymentMethod, Sale } from './domain'
+import { EmitModal } from './EmitModal'
 
 const STORAGE_KEY = 'mei-em-dia-demo-v1'
 
@@ -242,36 +243,7 @@ function Panel({
         </div>
       </div>
 
-      <div className="card">
-        <div className="card-head">
-          <h2>Teto do MEI em 2027</h2>
-          <span className={`level level-${ceiling.level}`}>
-            {ceiling.level === 'tranquilo'
-              ? 'Tranquilo'
-              : ceiling.level === 'atencao'
-                ? 'Atenção'
-                : 'Perto do teto'}
-          </span>
-        </div>
-        <div
-          className="progress"
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={Math.round(ceiling.percent)}
-          aria-label="Uso do teto anual do MEI"
-        >
-          <div
-            className={`progress-fill progress-${ceiling.level}`}
-            style={{ width: `${ceiling.percent}%` }}
-          />
-        </div>
-        <p className="card-note">
-          {formatBRL(ceiling.yearTotalCents)} de {formatBRL(CEILING_2027_CENTS)} no ano (
-          {String(ceiling.percent).replace('.', ',')}%). Ainda faltam{' '}
-          <strong>{formatBRL(ceiling.remainingCents)}</strong> para o teto.
-        </p>
-      </div>
+      <CeilingCard ceiling={ceiling} />
 
       {pending.length > 0 ? (
         <div className="card card-alert">
@@ -303,6 +275,43 @@ function Panel({
         Registrar uma venda
       </button>
     </section>
+  )
+}
+
+const LEVEL_LABEL: Record<ReturnType<typeof ceilingProgress>['level'], string> = {
+  tranquilo: 'Tranquilo',
+  atencao: 'Atenção',
+  'perto-do-teto': 'Perto do teto',
+}
+
+function CeilingCard({ ceiling }: { ceiling: ReturnType<typeof ceilingProgress> }): React.JSX.Element {
+  return (
+  <div className="card">
+    <div className="card-head">
+      <h2>Teto do MEI em 2027</h2>
+      <span className={`level level-${ceiling.level}`}>
+        {LEVEL_LABEL[ceiling.level]}
+      </span>
+    </div>
+    <div
+      className="progress"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(ceiling.percent)}
+      aria-label="Uso do teto anual do MEI"
+    >
+      <div
+        className={`progress-fill progress-${ceiling.level}`}
+        style={{ width: `${ceiling.percent}%` }}
+      />
+    </div>
+    <p className="card-note">
+      {formatBRL(ceiling.yearTotalCents)} de {formatBRL(CEILING_2027_CENTS)} no ano (
+      {String(ceiling.percent).replace('.', ',')}%). Ainda faltam{' '}
+      <strong>{formatBRL(ceiling.remainingCents)}</strong> para o teto.
+    </p>
+  </div>
   )
 }
 
@@ -341,6 +350,47 @@ function SaleRow({ sale, onEmit, onConsolidate }: SaleRowProps): React.JSX.Eleme
           ))}
       </div>
     </li>
+  )
+}
+
+interface TextFieldProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  placeholder: string
+  error: string | undefined
+  inputMode?: 'decimal'
+}
+
+function TextField({ label, value, onChange, placeholder, error, inputMode }: TextFieldProps): React.JSX.Element {
+  return (
+    <label className="field">
+      <span>{label}</span>
+      <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} inputMode={inputMode} autoComplete="off" />
+      {error !== undefined && <span className="field-error">{error}</span>}
+    </label>
+  )
+}
+
+const CLIENT_KIND_OPTIONS: readonly { kind: ClientKind; label: string; hint: string }[] = [
+  { kind: 'PF', label: 'Pessoa física', hint: 'Pessoa física sem CNPJ entra no fechamento do mês, sem nota uma a uma.' },
+  { kind: 'PJ', label: 'Empresa (CNPJ)', hint: 'Empresa precisa de nota fiscal — você emite aqui em um toque.' },
+]
+
+function ClientKindField({ value, onChange }: { value: ClientKind; onChange: (kind: ClientKind) => void }): React.JSX.Element {
+  const hint = CLIENT_KIND_OPTIONS.find((o) => o.kind === value)?.hint
+  return (
+    <fieldset className="field">
+      <legend>O cliente é…</legend>
+      <div className="segmented" role="radiogroup" aria-label="Tipo de cliente">
+        {CLIENT_KIND_OPTIONS.map((option) => (
+          <button key={option.kind} type="button" role="radio" aria-checked={value === option.kind} className={value === option.kind ? 'segment segment-active' : 'segment'} onClick={() => onChange(option.kind)}>
+            {option.label}
+          </button>
+        ))}
+      </div>
+      <span className="field-hint">{hint}</span>
+    </fieldset>
   )
 }
 
@@ -385,74 +435,13 @@ function RegisterForm({ onAdd }: RegisterFormProps): React.JSX.Element {
         Registre na correria, em segundos. O documento a gente resolve depois, com calma.
       </p>
       <form className="card form" onSubmit={handleSubmit} noValidate>
-        <label className="field">
-          <span>O que você vendeu ou fez?</span>
-          <input
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            placeholder="Ex.: instalação de chuveiro"
-            autoComplete="off"
-          />
-          {errors['description'] !== undefined && (
-            <span className="field-error">{errors['description']}</span>
-          )}
-        </label>
+        <TextField label="O que você vendeu ou fez?" value={description} onChange={setDescription} placeholder="Ex.: instalação de chuveiro" error={errors['description']} />
 
-        <label className="field">
-          <span>Nome do cliente</span>
-          <input
-            value={clientName}
-            onChange={(e) => setClientName(e.target.value)}
-            placeholder="Ex.: Dona Cida ou Mercado Bom Preço"
-            autoComplete="off"
-          />
-          {errors['clientName'] !== undefined && (
-            <span className="field-error">{errors['clientName']}</span>
-          )}
-        </label>
+        <TextField label="Nome do cliente" value={clientName} onChange={setClientName} placeholder="Ex.: Dona Cida ou Mercado Bom Preço" error={errors['clientName']} />
 
-        <fieldset className="field">
-          <legend>O cliente é…</legend>
-          <div className="segmented" role="radiogroup" aria-label="Tipo de cliente">
-            <button
-              type="button"
-              role="radio"
-              aria-checked={clientKind === 'PF'}
-              className={clientKind === 'PF' ? 'segment segment-active' : 'segment'}
-              onClick={() => setClientKind('PF')}
-            >
-              Pessoa física
-            </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={clientKind === 'PJ'}
-              className={clientKind === 'PJ' ? 'segment segment-active' : 'segment'}
-              onClick={() => setClientKind('PJ')}
-            >
-              Empresa (CNPJ)
-            </button>
-          </div>
-          <span className="field-hint">
-            {clientKind === 'PJ'
-              ? 'Empresa precisa de nota fiscal — você emite aqui em um toque.'
-              : 'Pessoa física sem CNPJ entra no fechamento do mês, sem nota uma a uma.'}
-          </span>
-        </fieldset>
+        <ClientKindField value={clientKind} onChange={setClientKind} />
 
-        <label className="field">
-          <span>Valor (R$)</span>
-          <input
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            placeholder="450,00"
-            inputMode="decimal"
-            autoComplete="off"
-          />
-          {errors['amount'] !== undefined && (
-            <span className="field-error">{errors['amount']}</span>
-          )}
-        </label>
+        <TextField label="Valor (R$)" value={amount} onChange={setAmount} placeholder="450,00" error={errors['amount']} inputMode="decimal" />
 
         <label className="field">
           <span>Como pagou?</span>
@@ -547,127 +536,5 @@ function Reminders({ onReset }: { onReset: () => void }): React.JSX.Element {
         </button>
       </div>
     </section>
-  )
-}
-
-interface EmitModalProps {
-  sale: Sale
-  onClose: () => void
-  onIssue: () => Invoice | undefined
-}
-
-type EmitStep = 'confirm' | 'processing' | 'done'
-
-function EmitModal({ sale, onClose, onIssue }: EmitModalProps): React.JSX.Element {
-  const [step, setStep] = useState<EmitStep>('confirm')
-  const [invoice, setInvoice] = useState<Invoice | null>(null)
-  const confirmRef = useRef<HTMLButtonElement>(null)
-
-  useEffect(() => {
-    confirmRef.current?.focus()
-  }, [])
-
-  function handleConfirm(): void {
-    setStep('processing')
-    setTimeout(() => {
-      const issued = onIssue()
-      setInvoice(issued ?? null)
-      setStep('done')
-    }, 800)
-  }
-
-  return (
-    <div className="modal-backdrop" role="presentation" onClick={onClose}>
-      <div
-        className="modal"
-        role="dialog"
-        aria-modal="true"
-        aria-label="Emitir nota fiscal (demonstração)"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {step === 'confirm' && (
-          <>
-            <h2>Emitir nota para esta venda?</h2>
-            <dl className="confirm-list">
-              <div>
-                <dt>Cliente</dt>
-                <dd>{sale.clientName}</dd>
-              </div>
-              <div>
-                <dt>Serviço</dt>
-                <dd>{sale.description}</dd>
-              </div>
-              <div>
-                <dt>Valor</dt>
-                <dd>{formatBRL(sale.amountCents)}</dd>
-              </div>
-            </dl>
-            <p className="card-note">
-              Confira os dados: na versão real, é você quem confirma antes de emitir, com o
-              certificado do seu CNPJ. Aqui é só demonstração — nenhuma nota de verdade é gerada.
-            </p>
-            <div className="modal-actions">
-              <button type="button" className="button button-ghost" onClick={onClose}>
-                Agora não
-              </button>
-              <button
-                type="button"
-                ref={confirmRef}
-                className="button button-primary"
-                onClick={handleConfirm}
-              >
-                Confirmar e emitir
-              </button>
-            </div>
-          </>
-        )}
-
-        {step === 'processing' && (
-          <div className="processing" role="status" aria-live="polite">
-            <div className="spinner" aria-hidden="true" />
-            <p>Emitindo nota (demonstração)…</p>
-          </div>
-        )}
-
-        {step === 'done' && invoice !== null && (
-          <>
-            <div className="done-head">
-              <span className="done-check" aria-hidden="true">
-                ✓
-              </span>
-              <h2>Nota emitida!</h2>
-              <span className="demo-badge">Demonstração</span>
-            </div>
-            <dl className="confirm-list">
-              <div>
-                <dt>Número</dt>
-                <dd>NFS-e nº {invoice.number}</dd>
-              </div>
-              <div>
-                <dt>Cliente</dt>
-                <dd>{invoice.clientName}</dd>
-              </div>
-              <div>
-                <dt>Valor</dt>
-                <dd>{formatBRL(invoice.amountCents)}</dd>
-              </div>
-              <div>
-                <dt>Chave de exemplo</dt>
-                <dd className="access-key">{formatAccessKey(invoice.accessKey)}</dd>
-              </div>
-            </dl>
-            <p className="card-note">
-              Na versão real, o PDF e o XML ficam guardados para você baixar quando precisar — e
-              a venda já sai da lista de pendências.
-            </p>
-            <div className="modal-actions">
-              <button type="button" className="button button-primary button-block" onClick={onClose}>
-                Voltar ao painel
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
   )
 }

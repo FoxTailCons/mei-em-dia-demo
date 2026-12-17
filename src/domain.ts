@@ -122,12 +122,14 @@ export function ceilingProgress(priorMonthsCents: number, monthCents: number): C
   const remainingCents = Math.max(0, CEILING_2027_CENTS - yearTotalCents)
   const rawPercent = (yearTotalCents / CEILING_2027_CENTS) * 100
   const percent = Math.min(100, Math.round(rawPercent * 10) / 10)
-  const level = rawPercent >= 90 ? 'perto-do-teto' : rawPercent >= 70 ? 'atencao' : 'tranquilo'
+  let level: CeilingProgress['level'] = 'tranquilo'
+  if (rawPercent >= 90) level = 'perto-do-teto'
+  else if (rawPercent >= 70) level = 'atencao'
   return { yearTotalCents, remainingCents, percent, level }
 }
 
 /** Chave fictícia com formato de chave real (44 dígitos) — só para a demonstração. */
-export function fakeAccessKey(invoiceNumber: number): string {
+function fakeAccessKey(invoiceNumber: number): string {
   const uf = '35' // SP
   const yearMonth = '2612'
   const fakeCnpj = '00000000000191'
@@ -239,8 +241,8 @@ function daysAgoISO(today: Date, days: number): string {
 }
 
 /** Dados fictícios de demonstração — nenhum cliente real. */
-export function seedState(today: Date): DemoState {
-  const sales: Sale[] = [
+function seedSales(today: Date): Sale[] {
+  return [
     {
       id: 'v1',
       description: 'Manutenção preventiva mensal',
@@ -303,7 +305,9 @@ export function seedState(today: Date): DemoState {
       status: 'pendente',
     },
   ]
+}
 
+export function seedState(today: Date): DemoState {
   const invoices: Invoice[] = [
     {
       id: 'inv-41',
@@ -320,7 +324,7 @@ export function seedState(today: Date): DemoState {
   return {
     businessName: 'Zé Serviços Elétricos MEI',
     priorMonthsCents: 58_430_00,
-    sales,
+    sales: seedSales(today),
     invoices,
     nextInvoiceNumber: 42,
   }
